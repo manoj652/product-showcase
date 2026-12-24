@@ -36,8 +36,10 @@ stand_in: true          # recorded without calling an AI model, and the page wil
 steps:
   - id: day
     title: A business day goes through the gateway
-    say: "{payments} payments go in and {exceptions} are left over."
-    run: payops day --seed 1
+    say: "{payments} payments go in and {exceptions} are left over. The agent proposes what to do about each."
+    run:
+      - payops day --seed 1
+      - payops run
     facts:              # each number in the story, and where the product prints it
       payments: '"payments": (\d+)'
       exceptions: '"exceptions": (\d+)'
