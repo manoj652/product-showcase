@@ -1,0 +1,93 @@
+product: migconv
+title: Moving stored procedures without changing what they do
+customer: Housing lender, core systems
+problem: >-
+  The tables are the easy part. The rules live in years of SQL Server and Oracle code, and a conversion that runs but
+  treats a balance differently is worse than one that fails.
+must_have:
+  - Code that can't be converted safely stops and says so.
+  - Money never turns into approximate numbers.
+  - The team knows the size of the job before it commits.
+result: >-
+  {automated} of the routines convert without anyone rewriting them. The tool names the rest, and puts the work left at
+  about {effort} before anyone commits to a date.
+strip:
+  screen: stops
+  line: RAISE EXCEPTION
+stand_in: false
+
+steps:
+  - id: convert
+    title: First, the size of the job
+    say: >-
+      {automated} of the procedures, functions, triggers and views convert without anyone rewriting them, though some still
+      need a review. The tool lists the ones that need a developer. It counts {risks} places where a mistake would hurt a
+      bank, such as rounding and locking, and puts the work left at about {effort}.
+    run: >-
+      migconv convert examples/tsql/corebanking.sql examples/oracle/loans.sql --map dbo=core --map LOANS=loans
+      --snake-case --target aurora-postgresql --app examples/app -o migconv-out
+    exit: 1
+    facts:
+      automated: 'automated (\d+%)'
+      effort: 'effort ~ ([\d.]+ h)'
+      risks: 'banking-risk items (\d+)'
+    mark: [needs manual work]
+    question: How much of your code is in the database, and who still knows it?
+    what_if:
+      - ask: What if we stay on SQL Server and only move it to Azure?
+        answer: >-
+          Then the SQL Server code moves as it is. {azure} carries over, with about {azure_effort} of review left. The
+          Oracle code is a separate question.
+        run: migconv assess examples/tsql/corebanking.sql --target azure-sql-database -o assess-out
+        facts:
+          azure: 'automated (\d+%)'
+          azure_effort: 'effort ~ ([\d.]+ h)'
+
+  - id: transfer
+    title: The transfer procedure keeps its lock and its exact amounts
+    say: >-
+      Lose the lock and the same balance can be spent twice. Store the amount as an approximate number and the books drift.
+      The converted procedure keeps the lock and the exact amounts.
+    run: cat migconv-out/converted/core/usp_transfer_funds.sql
+    excerpt: {start: v_available numeric, end: Source account not found}
+    mark: [FOR UPDATE, 'numeric(19,4)']
+
+  - id: stops
+    title: Where it isn't sure, it stops
+    say: >-
+      It couldn't convert one update in the end-of-day job safely. It keeps the original as a comment and raises an error at
+      that exact point, so the job fails loudly instead of skipping a step.
+    run: cat migconv-out/converted/core/usp_end_of_day.sql
+    excerpt: {start: refresh available balance, end: RAISE EXCEPTION}
+    mark: [MIGCONV-TODO, RAISE EXCEPTION]
+    question: Which job would hurt most if it quietly skipped a step?
+
+  - id: evidence
+    title: A change after the review doesn't slip through
+    say: >-
+      Every file the tool writes is fingerprinted, so this command shows whether anything was changed afterwards.
+    run: migconv verify-evidence migconv-out
+    mark: [evidence intact]
+    what_if:
+      - ask: What if someone removes the lock after the review?
+        answer: We took it out of the transfer procedure by hand. The check names the file.
+        run:
+          - sed -i 's/FOR UPDATE//' migconv-out/converted/core/usp_transfer_funds.sql
+          - migconv verify-evidence migconv-out
+        exit: 1
+        mark: ['modified file: converted/core/usp_transfer_funds.sql']
+
+pilot:
+  needs:
+    - The source of one busy module, with the application code that calls it.
+    - A copy of the old database with test data, so both versions can be compared.
+    - A developer who knows the code, to settle what can't be converted.
+  plan:
+    - "First week: convert it, read the report together and agree which items matter."
+    - "Second week: finish the flagged routines and run the same cases on both databases."
+  done_when: Every routine gives the same result on both databases, or has an owner and a date.
+  limits:
+    - >-
+      This stops at the converted code. Compiling it and comparing results needs live databases. The product's own CI does
+      both.
+    - The hours are the tool's estimate from a fixed allowance per rule. They haven't been tuned to your team.

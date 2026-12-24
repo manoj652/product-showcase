@@ -1,0 +1,292 @@
+{
+ "product": "migval",
+ "commit": "2008ff89c9deece75bdb556c8fe1076bbb034cac",
+ "recorded": "2026-12-24",
+ "screens": {
+  "compare": {
+   "run": [
+    "migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --policy banking --allowed-region ap-south-1 -o reports/demo"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --policy banking --allowed-region ap-south-1 -o reports/demo",
+    "sqlserver · CoreBanking  →  aurora-postgresql · corebanking",
+    "NOT READY  score 0/100   14 errors  4 warnings  8 info",
+    "category          errors  warnings  info",
+    "check_constraint       1         0     0",
+    "code_object            1         2     1",
+    "compliance             1         0     0",
+    "data_type              4         1     0",
+    "default                0         0     1",
+    "foreign_key            1         0     0",
+    "identity               1         0     4",
+    "index                  0         1     0",
+    "nullability            1         0     0",
+    "sensitive_data         3         0     1",
+    "table                  1         0     1",
+    "",
+    "Top findings",
+    "  error   target  Target region us-east-1 is outside the approved regions",
+    "  error   dbo.Cards.CVV2  Sensitive authentication data (card_security_code) stored in the target",
+    "  error   dbo.Cards.CardNumber  Column is encrypted at source but stored in clear text on the target",
+    "  error   dbo.Customers.NationalId  Column is encrypted at source but stored in clear text on the",
+    "target",
+    "  error   dbo.Accounts  1 check constraint(s) missing in target",
+    "  error   dbo.trg_Transactions_Audit  Trigger missing in target",
+    "  error   *  24 source text column(s) use case-insensitive collation; the target compares",
+    "case-sensitively, so WHERE, JOIN, GROUP BY and UNIQUE behave differently",
+    "  error   dbo.Accounts.Balance  Scale cut from 4 to 2: values get rounded",
+    "  error   dbo.Transactions.Amount  Exact money stored as approximate double precision",
+    "  error   dbo.Transactions.BookingTs  Time-zone offset is dropped by the target type",
+    "  report: reports/demo/report.html",
+    "  report: reports/demo/report.json",
+    "  report: reports/demo/report.md",
+    "  evidence: reports/demo/manifest.json (unsigned)"
+   ]
+  },
+  "compare/1": {
+   "run": [
+    "migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --policy banking --allowed-region us-east-1 -o reports/us"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --policy banking --allowed-region us-east-1 -o reports/us",
+    "sqlserver · CoreBanking  →  aurora-postgresql · corebanking",
+    "NOT READY  score 0/100   13 errors  4 warnings  9 info",
+    "category          errors  warnings  info",
+    "check_constraint       1         0     0",
+    "code_object            1         2     1",
+    "compliance             0         0     1",
+    "data_type              4         1     0",
+    "default                0         0     1",
+    "foreign_key            1         0     0",
+    "identity               1         0     4",
+    "index                  0         1     0",
+    "nullability            1         0     0",
+    "sensitive_data         3         0     1",
+    "table                  1         0     1",
+    "",
+    "Top findings",
+    "  error   dbo.Cards.CVV2  Sensitive authentication data (card_security_code) stored in the target",
+    "  error   dbo.Cards.CardNumber  Column is encrypted at source but stored in clear text on the target",
+    "  error   dbo.Customers.NationalId  Column is encrypted at source but stored in clear text on the",
+    "target",
+    "  error   dbo.Accounts  1 check constraint(s) missing in target",
+    "  error   dbo.trg_Transactions_Audit  Trigger missing in target",
+    "  error   *  24 source text column(s) use case-insensitive collation; the target compares",
+    "case-sensitively, so WHERE, JOIN, GROUP BY and UNIQUE behave differently",
+    "  error   dbo.Accounts.Balance  Scale cut from 4 to 2: values get rounded",
+    "  error   dbo.Transactions.Amount  Exact money stored as approximate double precision",
+    "  error   dbo.Transactions.BookingTs  Time-zone offset is dropped by the target type",
+    "  error   dbo.Transactions  Foreign key missing in target: FK_Transactions_Accounts (AccountId) ->",
+    "dbo.Accounts",
+    "  report: reports/us/report.html",
+    "  report: reports/us/report.json",
+    "  report: reports/us/report.md",
+    "  evidence: reports/us/manifest.json (unsigned)"
+   ]
+  },
+  "compare/2": {
+   "run": [
+    "migval diff examples/samples/oracle_loans.json examples/samples/alloydb_loans.json --map LOANS=loans --policy banking --allowed-region asia-south1 -o reports/loans"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migval diff examples/samples/oracle_loans.json examples/samples/alloydb_loans.json --map LOANS=loans --policy banking --allowed-region asia-south1 -o reports/loans",
+    "oracle · LOANPDB  →  alloydb · loans",
+    "READY WITH WARNINGS  score 90/100   0 errors  5 warnings  3 info",
+    "category        errors  warnings  info",
+    "code_object          0         1     1",
+    "compliance           0         0     1",
+    "data_type            0         3     0",
+    "index                0         1     0",
+    "sensitive_data       0         0     1",
+    "",
+    "Top findings",
+    "  warning LOANS.PROC_RECALC_SCHEDULE  Procedure missing in target",
+    "  warning LOANS.LOAN_ACCOUNTS.DISBURSED_ON  DATE carries a time of day; date drops it",
+    "  warning LOANS.LOAN_ACCOUNTS.MATURITY_DATE  DATE carries a time of day; date drops it",
+    "  warning LOANS.LOAN_ACCOUNTS.REVIEW_SEQ  Unconstrained NUMBER mapped to bigint: confirm every value",
+    "is a whole number in range",
+    "  warning LOANS.LOAN_ACCOUNTS  Index missing in target: LOAN_PRODUCT_IX (PRODUCT_CODE, STATUS)",
+    "  report: reports/loans/report.html",
+    "  report: reports/loans/report.json",
+    "  report: reports/loans/report.md",
+    "  evidence: reports/loans/manifest.json (unsigned)"
+   ]
+  },
+  "fixes": {
+   "run": [
+    "migval agent --offline --source examples/samples/sqlserver_corebanking.json --target examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --allowed-region ap-south-1"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migval agent --offline --source examples/samples/sqlserver_corebanking.json --target examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --allowed-region ap-south-1",
+    "migval agent run agent-18585671ca90 · model mock-scripted · 7 turns",
+    "",
+    "Validated sqlserver · CoreBanking -> aurora-postgresql · corebanking: 14 errors, 4 warnings (score",
+    "0/100).",
+    "",
+    "Triage by business risk:",
+    "1. F-f2b47a0a P1 regulatory: MV-RESIDENCY target: Target region us-east-1 is outside the approved",
+    "regions",
+    "2. F-8be4b558 P1 regulatory: MV-PCI-SAD-STORED dbo.Cards.CVV2: Sensitive authentication data",
+    "(card_security_code) stored in the target",
+    "3. F-584d6699 P1 regulatory: MV-ENCRYPTION-LOST dbo.Cards.CardNumber: Column is encrypted at source",
+    "but stored in clear text on the target",
+    "4. F-6b81b858 P1 regulatory: MV-ENCRYPTION-LOST dbo.Customers.NationalId: Column is encrypted at",
+    "source but stored in clear text on the target",
+    "5. F-43b8d788 P2 money / data loss: MV-TYPE-SCALE dbo.Accounts.Balance: Scale cut from 4 to 2:",
+    "values get rounded",
+    "6. F-3b990856 P2 money / data loss: MV-TYPE-PRECISION dbo.Transactions.Amount: Exact money stored as",
+    "approximate double precision [banking policy: monetary column: no approximation or unverified range",
+    "is acceptable]",
+    "7. F-6740c0b0 P2 money / data loss: MV-TYPE-TZ dbo.Transactions.BookingTs: Time-zone offset is",
+    "dropped by the target type [banking policy: booking and value timestamps must keep their offset]",
+    "8. F-c88dfe75 P2 money / data loss: MV-TBL-MISSING dbo.AuditTrail: Table missing in target",
+    "9. F-067fd815 P3 integrity: MV-FK-MISSING dbo.Transactions: Foreign key missing in target:",
+    "FK_Transactions_Accounts (AccountId) -> dbo.Accounts",
+    "10. F-17dd9793 P3 integrity: MV-NULL-RELAXED dbo.Accounts.Status: NOT NULL relaxed to NULL on target",
+    "[banking policy: NOT NULL protects mandatory banking fields]",
+    "",
+    "Proposed 10 fix(es), none executed:",
+    "- FIX-8be4b558 DESTRUCTIVE: Remove stored card security code core.cards.cvv2 (PCI DSS 3.3.1)",
+    "(fixes/FIX-8be4b558.sql)",
+    "- FIX-43b8d788: Change core.accounts.balance from numeric(18,2) to numeric(19,4)",
+    "(fixes/FIX-43b8d788.sql)",
+    "- FIX-3b990856: Change core.transactions.amount from double precision to numeric(19,4)",
+    "(fixes/FIX-3b990856.sql)",
+    "- FIX-6740c0b0: Change core.transactions.booking_ts from timestamp(6) without time zone to",
+    "timestamptz(6) (fixes/FIX-6740c0b0.sql)",
+    "- FIX-c88dfe75: Create missing table core.audit_trail (fixes/FIX-c88dfe75.sql)",
+    "- FIX-067fd815: Recreate foreign key fk_transactions_accounts on core.transactions",
+    "(fixes/FIX-067fd815.sql)",
+    "- FIX-17dd9793: Restore NOT NULL on core.accounts.status (fixes/FIX-17dd9793.sql)",
+    "- FIX-a8506cdd: Port 1 CHECK constraint(s) to core.accounts (fixes/FIX-a8506cdd.sql)",
+    "- FIX-83b6c01d: Restore identity on core.transactions.txn_id and re-seed past MAX",
+    "(fixes/FIX-83b6c01d.sql)",
+    "- FIX-e86fd8c8: Recreate index ix_transactions_account_booking on core.transactions",
+    "(fixes/FIX-e86fd8c8.sql)",
+    "",
+    "Drafted 9 ticket(s): TKT-62038829, TKT-3755626d, TKT-544c520e, TKT-68ac711b, TKT-df375371,",
+    "TKT-cd1c96f3, TKT-e1dd4e47, TKT-67c67780, TKT-64479e3e",
+    "",
+    "Simulated re-validation: 10 of 18 findings resolved, 8 remain, 3 new.",
+    "- new MV-PCI-SAD-STORED dbo.Cards.CVV2: expected after FIX-8be4b558",
+    "- new MV-COL-MISSING dbo.Cards.CVV2: expected after FIX-8be4b558",
+    "- new MV-TYPE-FRACTIONAL dbo.Transactions.BookingTs: expected after FIX-6740c0b0",
+    "",
+    "Next: review, then `migval agent apply --approve FIX-8be4b558 --approver <name>`.",
+    "",
+    "                                   Proposed fixes (not executed)",
+    "┌──────────────┬───────────────────┬───────────────────────────────────────────────────────────────┐",
+    "│ fix          │ rule              │ change                                                        │",
+    "├──────────────┼───────────────────┼───────────────────────────────────────────────────────────────┤",
+    "│ FIX-8be4b558 │ MV-PCI-SAD-STORED │ DESTRUCTIVE Remove stored card security code core.cards.cvv2  │",
+    "│              │                   │ (PCI DSS 3.3.1)                                               │",
+    "│ FIX-43b8d788 │ MV-TYPE-SCALE     │ Change core.accounts.balance from numeric(18,2) to            │",
+    "│              │                   │ numeric(19,4)                                                 │",
+    "│ FIX-3b990856 │ MV-TYPE-PRECISION │ Change core.transactions.amount from double precision to      │",
+    "│              │                   │ numeric(19,4)                                                 │",
+    "│ FIX-6740c0b0 │ MV-TYPE-TZ        │ Change core.transactions.booking_ts from timestamp(6) without │",
+    "│              │                   │ time zone to timestamptz(6)                                   │",
+    "│ FIX-c88dfe75 │ MV-TBL-MISSING    │ Create missing table core.audit_trail                         │",
+    "│ FIX-067fd815 │ MV-FK-MISSING     │ Recreate foreign key fk_transactions_accounts on              │",
+    "│              │                   │ core.transactions                                             │",
+    "│ FIX-17dd9793 │ MV-NULL-RELAXED   │ Restore NOT NULL on core.accounts.status                      │",
+    "│ FIX-a8506cdd │ MV-CHECK-MISSING  │ Port 1 CHECK constraint(s) to core.accounts                   │",
+    "│ FIX-83b6c01d │ MV-IDENTITY-LOST  │ Restore identity on core.transactions.txn_id and re-seed past │",
+    "│              │                   │ MAX                                                           │",
+    "│ FIX-e86fd8c8 │ MV-IDX-MISSING    │ Recreate index ix_transactions_account_booking on             │",
+    "│              │                   │ core.transactions                                             │",
+    "└──────────────┴───────────────────┴───────────────────────────────────────────────────────────────┘",
+    "  summary: reports/agent_summary.md",
+    "  audit:   reports/agent_audit.jsonl"
+   ]
+  },
+  "read": {
+   "run": [
+    "migval agent apply FIX-17dd9793"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migval agent apply FIX-17dd9793",
+    "-- FIX-17dd9793: Restore NOT NULL on core.accounts.status",
+    "-- finding F-17dd9793 MV-NULL-RELAXED on dbo.Accounts.Status",
+    "-- target postgres: core.accounts",
+    "-- PROPOSAL drafted by `migval agent` (run agent-18585671ca90).",
+    "-- Not executed. Needs human approval: migval agent apply --approve FIX-17dd9793",
+    "--",
+    "-- Pre-checks (each must return 0):",
+    "--   SELECT COUNT(*) FROM core.accounts WHERE status IS NULL;",
+    "",
+    "ALTER TABLE core.accounts ALTER COLUMN status SET NOT NULL;",
+    "",
+    "-- Rollback:",
+    "--   ALTER TABLE core.accounts ALTER COLUMN status DROP NOT NULL;",
+    "",
+    "DRY RUN: nothing executed. Status: proposed. Approve with: migval agent apply --approve FIX-17dd9793",
+    "--approver \"<name>\""
+   ]
+  },
+  "approve": {
+   "run": [
+    "migval agent apply --approve FIX-17dd9793 --approver \"A. Rao (DBA)\" --reason CHG-2291"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migval agent apply --approve FIX-17dd9793 --approver \"A. Rao (DBA)\" --reason CHG-2291",
+    "✔ FIX-17dd9793 approved by A. Rao (DBA)",
+    "-- FIX-17dd9793: Restore NOT NULL on core.accounts.status",
+    "-- finding F-17dd9793 MV-NULL-RELAXED on dbo.Accounts.Status",
+    "-- target postgres: core.accounts",
+    "-- PROPOSAL drafted by `migval agent` (run agent-18585671ca90).",
+    "-- Not executed. Needs human approval: migval agent apply --approve FIX-17dd9793",
+    "--",
+    "-- Pre-checks (each must return 0):",
+    "--   SELECT COUNT(*) FROM core.accounts WHERE status IS NULL;",
+    "",
+    "ALTER TABLE core.accounts ALTER COLUMN status SET NOT NULL;",
+    "",
+    "-- Rollback:",
+    "--   ALTER TABLE core.accounts ALTER COLUMN status DROP NOT NULL;",
+    "",
+    "DRY RUN: nothing executed. Status: approved. Execute with: migval agent apply FIX-17dd9793 --execute",
+    "-c <config>"
+   ]
+  },
+  "approve/1": {
+   "run": [
+    "migval agent apply --approve FIX-17dd9793 --approver migval-agent --reason CHG-2291"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ migval agent apply --approve FIX-17dd9793 --approver migval-agent --reason CHG-2291",
+    "✘ The approver cannot be the maker of the proposal (maker-checker)."
+   ]
+  },
+  "evidence": {
+   "run": [
+    "migval verify-evidence reports/demo"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migval verify-evidence reports/demo",
+    "✔ evidence intact reports/demo/manifest.json"
+   ]
+  },
+  "evidence/1": {
+   "run": [
+    "sed -i 's/NOT READY/READY/' reports/demo/report.html",
+    "migval verify-evidence reports/demo"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ sed -i 's/NOT READY/READY/' reports/demo/report.html",
+    "",
+    "$ migval verify-evidence reports/demo",
+    "✘ modified file: report.html"
+   ]
+  }
+ }
+}

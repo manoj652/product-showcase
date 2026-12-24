@@ -1,0 +1,19 @@
+# The products' own dependencies, fixed so a recording made today can be repeated later.
+# To refresh: delete .cache, empty this file, record, and copy the versions from pip freeze.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+colorama==0.4.6
+jinja2==3.1.6
+markdown-it-py==4.4.0
+markupsafe==3.0.4
+mdurl==0.1.2
+pydantic==2.14.4
+pydantic_core==2.50.5
+pygments==2.21.1
+pyyaml==6.0.5
+rich==15.0.0
+shellingham==1.5.4
+sqlglot==30.41.0
+typer==0.29.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0

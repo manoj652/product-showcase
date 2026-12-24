@@ -1,0 +1,132 @@
+product: migval
+title: Proving a cloud migration is safe to switch over
+customer: Retail bank in India, database migration
+problem: >-
+  The core banking database has been copied from SQL Server to the cloud, and the load finished without an error. The
+  change board has one question: is it really the same?
+must_have:
+  - Customer data stays in the regions the bank has approved.
+  - No balance changes, not even in the last decimal.
+  - The auditors get a report they can check for themselves.
+result: >-
+  The load finished without an error. The check still finds {errors} problems serious enough to stop the switch,
+  including customer data in the wrong region.
+strip:
+  screen: evidence/1
+  line: 'modified file: report.html'
+stand_in: true
+
+steps:
+  - id: compare
+    title: "The load succeeded. The check says don't switch over"
+    say: >-
+      It finds {errors} problems serious enough to stop the switch. The new database is in {region}, which this bank hasn't
+      approved. Card security codes were copied when they shouldn't exist at all. And balances lost precision: they went
+      from {scale_from} decimals to {scale_to}.
+    run: >-
+      migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json
+      --snake-case --map dbo=core --policy banking --allowed-region ap-south-1 -o reports/demo
+    exit: 1
+    facts:
+      errors: 'NOT READY.*?(\d+) errors'
+      region: 'Target region (\S+) is outside'
+      scale_from: 'Scale cut from (\d+) to'
+      scale_to: 'Scale cut from \d+ to (\d+)'
+    mark: [NOT READY, Sensitive authentication data (card_security_code) stored in the target]
+    question: Who has to be convinced before you switch over, and what do they ask for?
+    what_if:
+      - ask: What if we were a bank in the United States?
+        answer: >-
+          Then that region would be fine, and the check would find {us_errors} problems instead. The approved regions are
+          a setting. Everything else on the list still has to be fixed.
+        run: >-
+          migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json
+          --snake-case --map dbo=core --policy banking --allowed-region us-east-1 -o reports/us
+        exit: 1
+        facts:
+          us_errors: 'NOT READY.*?(\d+) errors'
+      - ask: What does a good result look like?
+        answer: >-
+          This is a different migration: a loan book moved from Oracle to AlloyDB. It has no blocking errors and
+          {warnings} warnings, each one a decision for a person.
+        run: >-
+          migval diff examples/samples/oracle_loans.json examples/samples/alloydb_loans.json
+          --map LOANS=loans --policy banking --allowed-region asia-south1 -o reports/loans
+        facts:
+          warnings: 'READY WITH WARNINGS.*?(\d+) warnings'
+        mark: [READY WITH WARNINGS]
+
+  - id: fixes
+    title: The agent ranks the problems and drafts the fixes
+    say: >-
+      It puts the regulator's concerns first, then money, then everything else. It drafts {fixes} fixes and tries them on a
+      simulated copy: {resolved} of the {findings} findings clear, and the fixes themselves bring up {new} new ones to
+      look at. It hasn't touched a database.
+    run: >-
+      migval agent --offline --source examples/samples/sqlserver_corebanking.json
+      --target examples/samples/aurora_postgres_corebanking.json --snake-case --map dbo=core --allowed-region ap-south-1
+    excerpt: {start: Triage by business risk, end: Simulated re-validation}
+    facts:
+      fixes: 'Proposed (\d+) fix\(es\), none executed'
+      resolved: 're-validation: (\d+) of'
+      findings: 're-validation: \d+ of (\d+)'
+      new: 're-validation: .* (\d+) new'
+    mark: [none executed]
+
+  - id: read
+    title: A person reads each fix before anything happens
+    say: >-
+      Each fix is a short file: the change, a check to run first, and how to undo it. This one stops an account from having
+      no status.
+    run: migval agent apply FIX-17dd9793
+    mark:
+      - ALTER TABLE core.accounts ALTER COLUMN status SET NOT NULL;
+      - 'DRY RUN: nothing executed. Status: proposed.'
+
+  - id: approve
+    title: Approval goes on record under a name
+    say: >-
+      The database administrator approves it against a change number. Even then nothing runs, because running a fix is a
+      separate command.
+    run: migval agent apply --approve FIX-17dd9793 --approver "A. Rao (DBA)" --reason CHG-2291
+    mark:
+      - approved by A. Rao (DBA)
+      - 'DRY RUN: nothing executed. Status: approved.'
+    what_if:
+      - ask: What if the agent approves its own fix?
+        answer: It's refused. The one who drafts a fix can't approve it.
+        run: migval agent apply --approve FIX-17dd9793 --approver migval-agent --reason CHG-2291
+        exit: 1
+        mark: [The approver cannot be the maker of the proposal]
+
+  - id: evidence
+    title: The auditors can check the report themselves
+    say: >-
+      The report comes with a fingerprint for each of its files, and this command shows whether any of them changed. Set a
+      signing key and the list of fingerprints is protected too.
+    run: migval verify-evidence reports/demo
+    mark: [evidence intact]
+    question: What evidence do you keep for a change like this today?
+    what_if:
+      - ask: What if someone changes NOT READY to READY?
+        answer: We did exactly that to the report. The check names the file that was changed.
+        run:
+          - sed -i 's/NOT READY/READY/' reports/demo/report.html
+          - migval verify-evidence reports/demo
+        exit: 1
+        mark: ['modified file: report.html']
+
+pilot:
+  needs:
+    - Read-only logins to both databases, or schema snapshots taken inside your network.
+    - The approved regions, and the people who sign off a switch-over.
+    - The balances that must match, by currency, branch or ledger code.
+  plan:
+    - "First week: compare the schemas and agree what's serious."
+    - "Second week: add row counts and control totals, fix what's found, and compare again."
+  done_when: The change board can sign from the report, and an auditor can prove nobody edited it.
+  limits:
+    - >-
+      This compares saved schema snapshots. Row counts and control totals need live databases. The product's own CI runs
+      those against real SQL Server, Oracle and PostgreSQL.
+    - The report is evidence for a compliance decision. It doesn't make the decision.

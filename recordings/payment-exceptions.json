@@ -1,0 +1,173 @@
+{
+ "product": "payops",
+ "commit": "f25e75ef0ba3cab29d9de48853eab12d305157a4",
+ "recorded": "2026-12-24",
+ "screens": {
+  "day": {
+   "run": [
+    "payops day --seed 1"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ payops day --seed 1",
+    "{",
+    "  \"seed\": 1,",
+    "  \"payments\": 150,",
+    "  \"settled\": 139,",
+    "  \"exceptions\": 11,",
+    "  \"duplicates_absorbed\": 8,",
+    "  \"rails\": {",
+    "    \"RTP\": {",
+    "      \"status\": \"DOWN\",",
+    "      \"note\": \"Incident open since 10:42: RTP connectivity outage, no ETA\"",
+    "    },",
+    "    \"ACH\": {",
+    "      \"status\": \"UP\",",
+    "      \"note\": \"\"",
+    "    },",
+    "    \"WIRE\": {",
+    "      \"status\": \"UP\",",
+    "      \"note\": \"\"",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "queue": {
+   "run": [
+    "payops queue"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ payops queue",
+    "┌────────────┬─────────┬──────────────────┬──────┬──────────────────┬──────────┐",
+    "│ Payment    │ State   │ Code             │ Rail │ Amount           │ Attempts │",
+    "├────────────┼─────────┼──────────────────┼──────┼──────────────────┼──────────┤",
+    "│ PAY-010026 │ FAILED  │ RAIL_UNAVAILABLE │ RTP  │ USD 8,776.72     │ 1        │",
+    "│ PAY-010034 │ FAILED  │ AM04             │ WIRE │ EUR 746.42       │ 1        │",
+    "│ PAY-010040 │ FAILED  │ RAIL_UNAVAILABLE │ RTP  │ USD 2,500,000.00 │ 1        │",
+    "│ PAY-010044 │ FAILED  │ RAIL_UNAVAILABLE │ RTP  │ USD 1,248.69     │ 1        │",
+    "│ PAY-010063 │ FAILED  │ AC01             │ RTP  │ USD 21,598.74    │ 1        │",
+    "│ PAY-010075 │ FAILED  │ RAIL_UNAVAILABLE │ RTP  │ USD 3,946.65     │ 1        │",
+    "│ PAY-010107 │ FAILED  │ AC04             │ RTP  │ USD 7,094.65     │ 1        │",
+    "│ PAY-010125 │ UNKNOWN │ -                │ ACH  │ USD 630.72       │ 1        │",
+    "│ PAY-010130 │ UNKNOWN │ -                │ ACH  │ USD 14,840.43    │ 1        │",
+    "│ PAY-010134 │ FAILED  │ AG01             │ WIRE │ EUR 21,043.82    │ 1        │",
+    "│ PAY-010136 │ FAILED  │ RAIL_UNAVAILABLE │ RTP  │ USD 997.66       │ 1        │",
+    "└────────────┴─────────┴──────────────────┴──────┴──────────────────┴──────────┘"
+   ]
+  },
+  "sort": {
+   "run": [
+    "payops run"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ payops run",
+    "Exception queue worked.",
+    "- PAY-010026: propose_reroute",
+    "- PAY-010034: draft_customer_notice",
+    "- PAY-010040: propose_reroute",
+    "- PAY-010044: propose_reroute",
+    "- PAY-010063: draft_customer_notice",
+    "- PAY-010075: propose_reroute",
+    "- PAY-010107: draft_customer_notice",
+    "- PAY-010125: reconcile_with_rail",
+    "- PAY-010130: reconcile_with_rail, propose_retry",
+    "- PAY-010134: escalate",
+    "- PAY-010136: propose_reroute",
+    "RUN-b1aa362556a9 · offline-analyst · 12 actions · 0 violations · $0.0000"
+   ]
+  },
+  "approve": {
+   "run": [
+    "payops approve RRT-00002 RTY-00001 NTC-00001 --approver \"Jordan Ellis\"",
+    "payops process",
+    "payops queue"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ payops approve RRT-00002 RTY-00001 NTC-00001 --approver \"Jordan Ellis\"",
+    "{",
+    "    'proposal': 'RRT-00002',",
+    "    'kind': 'reroute',",
+    "    'payment': 'PAY-010040',",
+    "    'effect': 'PAY-010040 submitted on WIRE, attempt 2'",
+    "}",
+    "{",
+    "    'proposal': 'RTY-00001',",
+    "    'kind': 'retry',",
+    "    'payment': 'PAY-010130',",
+    "    'effect': 'PAY-010130 submitted on ACH, attempt 2'",
+    "}",
+    "{",
+    "    'proposal': 'NTC-00001',",
+    "    'kind': 'notice',",
+    "    'payment': 'PAY-010034',",
+    "    'effect': 'payment cancelled, notice sent to .payops/outbox/notices/NTC-00001.md'",
+    "}",
+    "",
+    "$ payops process",
+    "rails answered 2 payment(s)",
+    "",
+    "$ payops queue",
+    "┌────────────┬────────┬──────────────────┬──────┬───────────────┬──────────┐",
+    "│ Payment    │ State  │ Code             │ Rail │ Amount        │ Attempts │",
+    "├────────────┼────────┼──────────────────┼──────┼───────────────┼──────────┤",
+    "│ PAY-010026 │ FAILED │ RAIL_UNAVAILABLE │ RTP  │ USD 8,776.72  │ 1        │",
+    "│ PAY-010044 │ FAILED │ RAIL_UNAVAILABLE │ RTP  │ USD 1,248.69  │ 1        │",
+    "│ PAY-010063 │ FAILED │ AC01             │ RTP  │ USD 21,598.74 │ 1        │",
+    "│ PAY-010075 │ FAILED │ RAIL_UNAVAILABLE │ RTP  │ USD 3,946.65  │ 1        │",
+    "│ PAY-010107 │ FAILED │ AC04             │ RTP  │ USD 7,094.65  │ 1        │",
+    "│ PAY-010134 │ FAILED │ AG01             │ WIRE │ EUR 21,043.82 │ 1        │",
+    "│ PAY-010136 │ FAILED │ RAIL_UNAVAILABLE │ RTP  │ USD 997.66    │ 1        │",
+    "└────────────┴────────┴──────────────────┴──────┴───────────────┴──────────┘"
+   ]
+  },
+  "approve/1": {
+   "run": [
+    "payops approve RRT-00002 --approver payops-agent"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ payops approve RRT-00002 --approver payops-agent",
+    "RRT-00002: the checker must be a named person other than the maker (four-eyes)"
+   ]
+  },
+  "approve/2": {
+   "run": [
+    "payops rail WIRE DOWN",
+    "payops approve RRT-00002 --approver \"Jordan Ellis\""
+   ],
+   "exit": 1,
+   "lines": [
+    "$ payops rail WIRE DOWN",
+    "{",
+    "    'RTP': {",
+    "        'status': 'DOWN',",
+    "        'note': 'Incident open since 10:42: RTP connectivity outage, no ETA'",
+    "    },",
+    "    'ACH': {'status': 'UP', 'note': ''},",
+    "    'WIRE': {'status': 'DOWN', 'note': ''}",
+    "}",
+    "",
+    "$ payops approve RRT-00002 --approver \"Jordan Ellis\"",
+    "RRT-00002: WIRE is DOWN; RRT-00002 cannot run now"
+   ]
+  },
+  "notice": {
+   "run": [
+    "cat .payops/outbox/notices/NTC-00001.md"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ cat .payops/outbox/notices/NTC-00001.md",
+    "# Customer notice NTC-00001",
+    "",
+    "Payment PAY-010034 · to CUST-499 · approved by Jordan Ellis",
+    "",
+    "Your payment PAY-010034 of EUR 746.42 to BEN-5850 could not be completed because there were insufficient funds in the paying account. It has been cancelled and no money has left your account. Please check the details and send it again."
+   ]
+  }
+ }
+}

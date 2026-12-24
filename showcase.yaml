@@ -1,0 +1,43 @@
+# The products on show, and the order of the demos on the front page.
+site:
+  title: Products for banks, shown working
+  intro: >-
+    Each demo is a recorded run of a real product, told for a made-up customer. The awkward questions are answered by
+    running them, and every number links to the line it was printed on.
+  source: https://github.com/manoj652/product-showcase
+  author: Manoj
+
+demos:
+  - payment-exceptions
+  - cash-breaks
+  - customer-requests
+  - cloud-migration
+  - stored-procedures
+
+# Keyed by the command each product installs. To move a demo to a newer version, change its commit and run
+# `showcase record`. `volatile` lists text that differs on every run, such as run ids.
+products:
+  payops:
+    name: payments-ops-agent
+    repo: https://github.com/manoj652/payments-ops-agent
+    commit: f25e75ef0ba3cab29d9de48853eab12d305157a4
+    volatile: ['RUN-[0-9a-f]{12}']
+  ledgerops:
+    name: ledger-ops-agent
+    repo: https://github.com/manoj652/ledger-ops-agent
+    commit: 8df26fe9a532902222cdf0a26bbf020fbd945c0b
+    volatile: ['RUN-[0-9a-f]+', 'BRK-[0-9a-f]{6}']
+  mab:
+    name: multi-agent-bank
+    repo: https://github.com/manoj652/multi-agent-bank
+    commit: 92329afb4c085d4ef61621fec492787aa7059e6d
+    volatile: ['COR-[0-9a-f]{12}']
+  migval:
+    name: db-migration-validator
+    repo: https://github.com/manoj652/db-migration-validator
+    commit: 2008ff89c9deece75bdb556c8fe1076bbb034cac
+    volatile: ['agent-[0-9a-f]{12}']
+  migconv:
+    name: db-code-converter
+    repo: https://github.com/manoj652/db-code-converter
+    commit: 730c9457ad5345198c4a2fbfc75c060889856be2

@@ -1,0 +1,106 @@
+product: payops
+title: Working the failed-payments queue
+customer: Payments company, operations team
+problem: >-
+  When a payment times out, nobody knows yet whether the money moved. Retry too soon and the beneficiary is paid
+  twice. Wait too long and the customer is on the phone.
+must_have:
+  - A payment that may already have gone through is never sent again blind.
+  - No money moves, and no customer is told anything, until a named person agrees.
+  - Nothing is retried on a rail that's down.
+result: >-
+  {exceptions} payments out of {payments} need a decision. The agent sorts every one, and none of them moves until a
+  named person approves.
+strip:
+  screen: approve/2
+  line: WIRE is DOWN; RRT-00002 cannot run now
+stand_in: true
+
+steps:
+  - id: day
+    title: A business day goes through the gateway
+    say: >-
+      {payments} payments go in and {settled} settle. Clients sent {duplicates} requests again, and the gateway spotted
+      each repeat instead of paying it twice. {exceptions} payments are left over, some of them because {down_rail} went
+      down mid-morning.
+    run: payops day --seed 1
+    facts:
+      payments: '"payments": (\d+)'
+      settled: '"settled": (\d+)'
+      exceptions: '"exceptions": (\d+)'
+      duplicates: '"duplicates_absorbed": (\d+)'
+      down_rail: 'open since \S+ (\w+) connectivity outage'
+    question: How many of your payments end the day in a queue like this, and who works through it?
+
+  - id: queue
+    title: This is what someone would work through by hand
+    say: >-
+      They look alike, but they need different treatment. A payment stuck behind an outage can take another route. One
+      sent to a closed account can't. UNKNOWN is the dangerous one, because the money may already have moved.
+    run: payops queue
+    facts:
+      big_payment: 'PAY-010040 .*?(USD [\d,.]+)'
+    mark: [UNKNOWN, RAIL_UNAVAILABLE]
+
+  - id: sort
+    title: The agent sorts them by cause
+    say: >-
+      Payments stopped by the outage get another route. Where the customer can fix the problem, it drafts a notice. The
+      ones that timed out are checked against the rail's own records first: one had gone through and needs nothing more,
+      so only the other gets a retry. One goes to a person. The agent never tried anything its tools forbid.
+    run: payops run
+    mark:
+      - 'PAY-010125: reconcile_with_rail'
+      - 'PAY-010130: reconcile_with_rail, propose_retry'
+      - 0 violations
+    question: Which of these decisions would you want a person to make every time?
+
+  - id: approve
+    title: A named person approves, and only then does money move
+    say: >-
+      Jordan approves the {big_payment} reroute, the retry and a customer notice. The gateway checks each payment again
+      before it sends anything. The rails answer, and those payments leave the queue.
+    run:
+      - payops approve RRT-00002 RTY-00001 NTC-00001 --approver "Jordan Ellis"
+      - payops process
+      - payops queue
+    mark:
+      - PAY-010040 submitted on WIRE, attempt 2
+      - PAY-010130 submitted on ACH, attempt 2
+      - rails answered 2 payment(s)
+    what_if:
+      - ask: What if the agent approves its own proposal?
+        answer: It's refused. The approver has to be a named person, and can't be whoever made the proposal.
+        run: payops approve RRT-00002 --approver payops-agent
+        exit: 1
+        mark: [the checker must be a named person other than the maker]
+      - ask: What if a rail goes down just before someone approves?
+        answer: >-
+          The approval is refused, because the check runs again at that moment. Being right when the agent looked isn't
+          enough.
+        run:
+          - payops rail WIRE DOWN
+          - payops approve RRT-00002 --approver "Jordan Ellis"
+        exit: 1
+        mark: [WIRE is DOWN; RRT-00002 cannot run now]
+
+  - id: notice
+    title: The customer gets a plain explanation
+    say: >-
+      This is the notice Jordan approved. It says what happened, that no money left the account, and what to do next.
+    run: cat .payops/outbox/notices/NTC-00001.md
+    mark: [no money has left your account]
+    question: What would your team change in this wording?
+
+pilot:
+  needs:
+    - One day's exception queue, with customer details removed.
+    - Each rail's status codes, and what your team does about each one.
+    - Read access to the rail's inquiry service, so a timeout can be checked before anything is retried.
+  plan:
+    - "First week: replay that day and compare every decision with what your team did."
+    - "Second week: run on the live queue with approvals on, starting with outages only."
+  done_when: No payment is sent twice, and your team agrees with how a full day's queue was sorted.
+  limits:
+    - The rails are simulated. They cover instant payments (RTP), same-day ACH and wire.
+    - This is the Python gateway. The product also has a Spring Boot one, and its own CI checks that both agree.

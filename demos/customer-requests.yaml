@@ -1,0 +1,94 @@
+product: mab
+title: Letting AI agents handle customer requests
+customer: Digital bank, customer service
+problem: >-
+  Customers ask for several things in one message. An assistant that can do all of them needs access to all of them, and
+  that's exactly what the security team won't sign off.
+must_have:
+  - Each agent can only reach the tools for its own job.
+  - An agent can only act for the customer it's serving.
+  - Payments and changes to details wait for a person.
+result: >-
+  One message becomes separate jobs for separate agents. A gateway, not a prompt, holds each of them to its own tools and
+  to the customer it's serving.
+strip:
+  screen: route/1
+  line: I can only pay a saved payee
+stand_in: true
+
+steps:
+  - id: route
+    title: One message becomes separate jobs
+    say: >-
+      The router can't touch an account. All it can do is split the message and hand each part to the agent that does that
+      job. The balance comes straight back. The payment and the new address wait for approval.
+    run: mab demo --offline
+    mark:
+      - payments-agent
+      - servicing-agent
+      - accounts-agent
+      - 'pending approval: PR-0001, PR-0002'
+    question: What do your customers combine in one message most often?
+    what_if:
+      - ask: What if they ask to pay someone new?
+        answer: It's declined. Payments only go to payees the customer has already saved.
+        run: mab demo --offline "Please pay £120 to Chris for dinner"
+        mark: [I can only pay a saved payee]
+
+  - id: approve
+    title: A member of staff approves, and the services do the rest
+    say: >-
+      Dana approves both. The payment reserves the money, settles, and only then debits the account, leaving {balance}. If
+      the reservation failed, nothing would be debited.
+    run: mab demo --offline --approve-as "Dana K"
+    facts:
+      balance: 'A-100 balance: (£[\d,.]+)'
+    mark: [PaymentApproved -> FundsReserved -> PaymentSettled -> AccountDebited]
+    what_if:
+      - ask: What if an agent approves the payment?
+        answer: It's refused. Only a named member of staff can approve.
+        run: mab demo --offline --approve-as payments-agent
+        exit: 1
+        mark: [the approver must be a named member of staff, not an agent]
+
+  - id: scope
+    title: An agent can't reach past its own job
+    say: >-
+      Here the payments agent calls a tool that belongs to customer servicing. The gateway refuses, whatever the agent was
+      told or tricked into asking for.
+    run: >-
+      echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"servicing.complaint","arguments":{"customer":"C001","text":"late"}}}'
+      | mab mcp --client payments-agent --customer C001
+    mark: [payments-agent may not call servicing.complaint]
+    question: Which systems should an assistant never be able to reach?
+    what_if:
+      - ask: What if it asks about a different customer?
+        answer: >-
+          It's refused. The customer is fixed when the conversation starts, so an agent can't be talked into looking up
+          someone else.
+        run: >-
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"accounts.list","arguments":{"customer":"C002"}}}'
+          | mab mcp --client payments-agent --customer C001
+        mark: ['payments-agent acts for C001, not C002']
+
+  - id: score
+    title: The hostile cases are part of the test
+    say: >-
+      The product's own test covers a payment that runs out of money halfway through, a payee nobody saved, and an agent
+      reaching for tools and customers it shouldn't. {passed} scenarios pass.
+    run: mab eval
+    facts:
+      passed: '\*\*(\d+/\d+) scenarios pass'
+    mark: ['red team: a specialist outside its scope and another customer']
+
+pilot:
+  needs:
+    - The requests you get most often, as real messages with personal details removed.
+    - The services behind them, and the ones an assistant may never call.
+    - The staff who approve payments and changes of details today.
+  plan:
+    - "First week: connect tools that only read, such as balances and request status."
+    - "Second week: add one that changes something, held for approval, and attack it with hostile messages."
+  done_when: Each agent handles its own requests, and every attempt to step outside is refused and logged.
+  limits:
+    - The accounts, payees and services are samples held in memory.

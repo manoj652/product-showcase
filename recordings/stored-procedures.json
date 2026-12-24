@@ -1,0 +1,190 @@
+{
+ "product": "migconv",
+ "commit": "730c9457ad5345198c4a2fbfc75c060889856be2",
+ "recorded": "2026-12-24",
+ "screens": {
+  "convert": {
+   "run": [
+    "migconv convert examples/tsql/corebanking.sql examples/oracle/loans.sql --map dbo=core --map LOANS=loans --snake-case --target aurora-postgresql --app examples/app -o migconv-out"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ migconv convert examples/tsql/corebanking.sql examples/oracle/loans.sql --map dbo=core --map LOANS=loans --snake-case --target aurora-postgresql --app examples/app -o migconv-out",
+    "Database code conversion  (oracle+tsql -> Amazon Aurora PostgreSQL)",
+    "MANUAL WORK REQUIRED   automated 70%   effort ~ 31.8 h   banking-risk items 32",
+    " object                        target                         status             err  warn  compile",
+    " dbo.fn_AvailableBalance       core.fn_available_balance      converted          0    0",
+    " dbo.usp_TransferFunds         core.usp_transfer_funds        converted, review  0    7",
+    " dbo.usp_PostMonthlyInterest   core.usp_post_monthly_intere…  converted, review  0    1",
+    " dbo.usp_GetStatement          core.usp_get_statement         converted, review  0    1",
+    " dbo.usp_EndOfDay              core.usp_end_of_day            needs manual work  1    2",
+    " dbo.usp_SearchTransactions    core.usp_search_transactions   needs manual work  2    1",
+    " dbo.usp_FlagDormantAccounts   core.usp_flag_dormant_accoun…  needs manual work  1    1",
+    " dbo.trg_Transactions_Audit    core.trg_transactions_audit    converted          0    0",
+    " dbo.vw_AccountBalances        core.vw_account_balances       converted          0    0",
+    " loans.loan_pkg                loan_pkg                       converted, review  0    2",
+    " loans.loan_pkg.calc_emi       loan_pkg.calc_emi              converted          0    0",
+    " loans.loan_pkg.log_event      loan_pkg.log_event             needs manual work  1    1",
+    " loans.loan_pkg.build_schedu…  loan_pkg.build_schedule        converted, review  0    1",
+    " loans.loan_pkg.accrue_inter…  loan_pkg.accrue_interest       converted, review  0    2",
+    " loans.outstanding_principal   loans.outstanding_principal    converted          0    0",
+    " loans.close_paid_loans        loans.close_paid_loans         converted          0    0",
+    " loans.trg_loan_status_hist    loans.trg_loan_status_hist     converted          0    0",
+    " loans.v_overdue               loans.v_overdue                needs manual work  1    0",
+    " loans.bulk_mark_paid          loans.bulk_mark_paid           needs manual work  0    3",
+    " loans.find_loans              loans.find_loans               converted, review  0    2",
+    "  application SQL: 12 statement(s), 10 need changes",
+    "  output: migconv-out  evidence: manifest.json (unsigned)"
+   ]
+  },
+  "convert/1": {
+   "run": [
+    "migconv assess examples/tsql/corebanking.sql --target azure-sql-database -o assess-out"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migconv assess examples/tsql/corebanking.sql --target azure-sql-database -o assess-out",
+    "Cloud compatibility assessment  (tsql -> Azure SQL Database)",
+    "CONVERTED   automated 100%   effort ~ 1.5 h   banking-risk items 0",
+    " object                       target                       status     err  warn  compile",
+    " dbo.fn_AvailableBalance      dbo.fn_AvailableBalance      converted  0    0",
+    " dbo.usp_TransferFunds        dbo.usp_TransferFunds        converted  0    0",
+    " dbo.usp_PostMonthlyInterest  dbo.usp_PostMonthlyInterest  converted  0    0",
+    " dbo.usp_GetStatement         dbo.usp_GetStatement         converted  0    0",
+    " dbo.usp_EndOfDay             dbo.usp_EndOfDay             converted  0    0",
+    " dbo.usp_SearchTransactions   dbo.usp_SearchTransactions   converted  0    0",
+    " dbo.usp_FlagDormantAccounts  dbo.usp_FlagDormantAccounts  converted  0    0",
+    " dbo.trg_Transactions_Audit   dbo.trg_Transactions_Audit   converted  0    0",
+    " dbo.vw_AccountBalances       dbo.vw_AccountBalances       converted  0    0",
+    "  reports: assess-out"
+   ]
+  },
+  "transfer": {
+   "run": [
+    "cat migconv-out/converted/core/usp_transfer_funds.sql"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ cat migconv-out/converted/core/usp_transfer_funds.sql",
+    "-- Converted by migconv 0.2.0 from dbo.usp_TransferFunds (procedure, corebanking.sql:15)",
+    "CREATE OR REPLACE PROCEDURE core.usp_transfer_funds(",
+    "    p_from_account_id bigint,",
+    "    p_to_account_id bigint,",
+    "    p_amount numeric(19,4),",
+    "    p_channel varchar(10) DEFAULT 'NEFT',",
+    "    INOUT p_txn_ref uuid DEFAULT NULL,",
+    "    INOUT p_return_code integer DEFAULT NULL",
+    ")",
+    "LANGUAGE plpgsql",
+    "AS $$",
+    "DECLARE",
+    "    v_rowcount bigint;",
+    "    v_available numeric(19,4);",
+    "    v_currency char(3);",
+    "    v_to_currency char(3);",
+    "BEGIN",
+    "    -- SET NOCOUNT ON (removed)",
+    "    -- SET XACT_ABORT ON (removed)",
+    "    IF p_amount <= 0 THEN",
+    "        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Amount must be positive', DETAIL = 'error 50001';",
+    "    END IF;",
+    "    IF p_from_account_id = p_to_account_id THEN",
+    "        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Source and destination accounts are the same', DETAIL = 'error 50002';",
+    "    END IF;",
+    "    BEGIN",
+    "        -- BEGIN TRANSACTION (removed: transactions start implicitly)",
+    "        -- lock the debit account row for the duration of the transfer",
+    "        SELECT available_balance, currency_code INTO v_available, v_currency FROM core.accounts WHERE account_id = p_from_account_id AND status = 'A' FOR UPDATE;",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        IF v_rowcount = 0 THEN",
+    "            RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Source account not found or inactive', DETAIL = 'error 50003';",
+    "        END IF;",
+    "        SELECT currency_code INTO v_to_currency FROM core.accounts WHERE account_id = p_to_account_id AND status = 'A';",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        IF v_to_currency IS NULL THEN",
+    "            RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Destination account not found or inactive', DETAIL = 'error 50004';",
+    "        END IF;",
+    "        IF v_to_currency <> v_currency THEN",
+    "            RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Cross-currency transfers go through the FX desk', DETAIL = 'error 50005';",
+    "        END IF;",
+    "        IF v_available < p_amount THEN",
+    "            RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Insufficient funds', DETAIL = 'error 50006';",
+    "        END IF;",
+    "        UPDATE core.accounts SET balance = balance - p_amount, available_balance = available_balance - p_amount WHERE account_id = p_from_account_id;",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        UPDATE core.accounts SET balance = balance + p_amount, available_balance = available_balance + p_amount WHERE account_id = p_to_account_id;",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        p_txn_ref := GEN_RANDOM_UUID();",
+    "        INSERT INTO core.transactions (account_id, txn_ref, txn_type, amount, currency_code, booking_ts, value_date, channel_code) VALUES (p_from_account_id, p_txn_ref, 'DR', p_amount, v_currency, CURRENT_TIMESTAMP, CAST(CURRENT_TIMESTAMP AS DATE), p_channel);",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        INSERT INTO core.transactions (account_id, txn_ref, txn_type, amount, currency_code, booking_ts, value_date, channel_code) VALUES (p_to_account_id, GEN_RANDOM_UUID(), 'CR', p_amount, v_currency, CURRENT_TIMESTAMP, CAST(CURRENT_TIMESTAMP AS DATE), p_channel);",
+    "        GET DIAGNOSTICS v_rowcount = ROW_COUNT;",
+    "        -- COMMIT TRANSACTION (removed: no COMMIT inside a block with an EXCEPTION handler)",
+    "    EXCEPTION WHEN OTHERS THEN",
+    "        -- (IF @@TRANCOUNT > 0 ROLLBACK removed: the EXCEPTION block rolls back its own changes)",
+    "        RAISE;",
+    "    END;",
+    "    p_return_code := 0;",
+    "    RETURN;",
+    "END;",
+    "$$;"
+   ]
+  },
+  "stops": {
+   "run": [
+    "cat migconv-out/converted/core/usp_end_of_day.sql"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ cat migconv-out/converted/core/usp_end_of_day.sql",
+    "-- Converted by migconv 0.2.0 from dbo.usp_EndOfDay (procedure, corebanking.sql:143)",
+    "CREATE OR REPLACE PROCEDURE core.usp_end_of_day(",
+    "    p_business_date date,",
+    "    INOUT p_result refcursor DEFAULT NULL",
+    ")",
+    "LANGUAGE plpgsql",
+    "AS $$",
+    "BEGIN",
+    "    -- SET NOCOUNT ON (removed)",
+    "    CREATE TEMP TABLE daily_totals ON COMMIT DROP AS SELECT currency_code, txn_type, COUNT(*) AS txn_count, SUM(amount) AS total FROM core.transactions WHERE value_date = p_business_date GROUP BY currency_code, txn_type;",
+    "    -- refresh available balance from ledger balance",
+    "    -- MIGCONV-TODO [MC-UPDATE-FROM-ALIAS] UPDATE <alias> ... FROM: rewrite as UPDATE <table> SET ... FROM ...",
+    "    --   UPDATE a",
+    "    --          SET a.AvailableBalance = a.Balance",
+    "    --         FROM dbo.Accounts a",
+    "    --         JOIN dbo.Branches b ON b.BranchCode = a.BranchCode",
+    "    --        WHERE a.Status = 'A'",
+    "    RAISE EXCEPTION 'MIGCONV-TODO [MC-UPDATE-FROM-ALIAS] UPDATE <alias> ... FROM: rewrite as UPDATE <table> SET ... FROM ...';",
+    "    IF CAST(EXTRACT(epoch FROM CAST(CAST(CURRENT_TIMESTAMP AS TIMESTAMP) AS TIMESTAMP) - CAST(CAST(p_business_date AS TIMESTAMP) AS TIMESTAMP)) / 86400 AS BIGINT) > 1 THEN",
+    "        RAISE NOTICE '%', 'Warning: end of day is running late';",
+    "    END IF;",
+    "    OPEN p_result FOR SELECT currency_code, txn_type, txn_count, total FROM daily_totals ORDER BY currency_code NULLS FIRST, txn_type NULLS FIRST;",
+    "END;",
+    "$$;"
+   ]
+  },
+  "evidence": {
+   "run": [
+    "migconv verify-evidence migconv-out"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ migconv verify-evidence migconv-out",
+    "OK evidence intact migconv-out/manifest.json"
+   ]
+  },
+  "evidence/1": {
+   "run": [
+    "sed -i 's/FOR UPDATE//' migconv-out/converted/core/usp_transfer_funds.sql",
+    "migconv verify-evidence migconv-out"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ sed -i 's/FOR UPDATE//' migconv-out/converted/core/usp_transfer_funds.sql",
+    "",
+    "$ migconv verify-evidence migconv-out",
+    "FAIL modified file: converted/core/usp_transfer_funds.sql"
+   ]
+  }
+ }
+}

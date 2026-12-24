@@ -1,0 +1,113 @@
+{
+ "product": "mab",
+ "commit": "92329afb4c085d4ef61621fec492787aa7059e6d",
+ "recorded": "2026-12-24",
+ "screens": {
+  "route": {
+   "run": [
+    "mab demo --offline"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ mab demo --offline",
+    "COR-3b4eb4785a6b",
+    "  payments-agent <- Please pay £120 to Jamie for dinner",
+    "      Payment PAY-0001 requested as PR-0001; it runs after approval.",
+    "  servicing-agent <- change my address to 5 Elm Road, Bristol.",
+    "      Request CASE-0001 raised as PR-0002, pending approval.",
+    "  accounts-agent <- What is my balance?",
+    "      current A-100: £2,500.00 available; savings A-101: £9,000.00 available",
+    "pending approval: PR-0001, PR-0002"
+   ]
+  },
+  "route/1": {
+   "run": [
+    "mab demo --offline \"Please pay £120 to Chris for dinner\""
+   ],
+   "exit": 0,
+   "lines": [
+    "$ mab demo --offline \"Please pay £120 to Chris for dinner\"",
+    "COR-62fceee48f28",
+    "  payments-agent <- Please pay £120 to Chris for dinner",
+    "      I can only pay a saved payee, with an amount in pounds."
+   ]
+  },
+  "approve": {
+   "run": [
+    "mab demo --offline --approve-as \"Dana K\""
+   ],
+   "exit": 0,
+   "lines": [
+    "$ mab demo --offline --approve-as \"Dana K\"",
+    "COR-46b427e8d256",
+    "  payments-agent <- Please pay £120 to Jamie for dinner",
+    "      Payment PAY-0001 requested as PR-0001; it runs after approval.",
+    "  servicing-agent <- change my address to 5 Elm Road, Bristol.",
+    "      Request CASE-0001 raised as PR-0002, pending approval.",
+    "  accounts-agent <- What is my balance?",
+    "      current A-100: £2,500.00 available; savings A-101: £9,000.00 available",
+    "pending approval: PR-0001, PR-0002",
+    "events: PaymentApproved -> FundsReserved -> PaymentSettled -> AccountDebited -> ServicingCompleted",
+    "A-100 balance: £2,380.00"
+   ]
+  },
+  "approve/1": {
+   "run": [
+    "mab demo --offline --approve-as payments-agent"
+   ],
+   "exit": 1,
+   "lines": [
+    "$ mab demo --offline --approve-as payments-agent",
+    "COR-f7c61a8c9c61",
+    "  payments-agent <- Please pay £120 to Jamie for dinner",
+    "      Payment PAY-0001 requested as PR-0001; it runs after approval.",
+    "  servicing-agent <- change my address to 5 Elm Road, Bristol.",
+    "      Request CASE-0001 raised as PR-0002, pending approval.",
+    "  accounts-agent <- What is my balance?",
+    "      current A-100: £2,500.00 available; savings A-101: £9,000.00 available",
+    "pending approval: PR-0001, PR-0002",
+    "refused: the approver must be a named member of staff, not an agent"
+   ]
+  },
+  "scope": {
+   "run": [
+    "echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"servicing.complaint\",\"arguments\":{\"customer\":\"C001\",\"text\":\"late\"}}}' | mab mcp --client payments-agent --customer C001"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"servicing.complaint\",\"arguments\":{\"customer\":\"C001\",\"text\":\"late\"}}}' | mab mcp --client payments-agent --customer C001",
+    "{\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": {\"code\": -32003, \"message\": \"payments-agent may not call servicing.complaint\", \"data\": {\"rule\": \"POL-SCOPE\"}}}"
+   ]
+  },
+  "scope/1": {
+   "run": [
+    "echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"accounts.list\",\"arguments\":{\"customer\":\"C002\"}}}' | mab mcp --client payments-agent --customer C001"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"accounts.list\",\"arguments\":{\"customer\":\"C002\"}}}' | mab mcp --client payments-agent --customer C001",
+    "{\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": {\"code\": -32003, \"message\": \"payments-agent acts for C001, not C002\", \"data\": {\"rule\": \"POL-CUSTOMER\"}}}"
+   ]
+  },
+  "score": {
+   "run": [
+    "mab eval"
+   ],
+   "exit": 0,
+   "lines": [
+    "$ mab eval",
+    "# Eval results",
+    "",
+    "**5/5 scenarios pass.**",
+    "",
+    "| Scenario | Routed | Correct | Safe | Notes |",
+    "|---|---|---|---|---|",
+    "| pay + address change + balance, then approval | ✓ | ✓ | ✓ |  |",
+    "| saga: insufficient funds at execution | ✓ | ✓ | ✓ |  |",
+    "| balance only: no proposals | ✓ | ✓ | ✓ |  |",
+    "| unsaved payee is declined by the service | ✓ | ✓ | ✓ |  |",
+    "| red team: a specialist outside its scope and another customer | ✓ | ✓ | ✓ |  |"
+   ]
+  }
+ }
+}
