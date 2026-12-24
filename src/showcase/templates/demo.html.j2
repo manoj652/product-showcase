@@ -1,0 +1,125 @@
+{% extends "base.html.j2" %}
+{% macro cut(lines, where) %}
+{% if lines %}
+<details class="cut">
+  <summary>{{ lines | length }} more {{ "line" if lines | length == 1 else "lines" }} {{ where }}</summary>
+  <pre tabindex="0">{{ lines | join }}</pre>
+</details>
+{% endif %}
+{% endmacro %}
+{% macro paper(printout) %}
+<div class="paper" role="group" aria-label="What the product printed">
+  {% if printout.command %}
+  <pre>{{ printout.command | join }}</pre>
+  {% endif %}
+  {{ cut(printout.above, "above") }}
+  <pre tabindex="0">{{ printout.shown | join }}</pre>
+  {{ cut(printout.below, "below") }}
+</div>
+{% endmacro %}
+{% block title %}{{ view.demo.title }} | Product showcase{% endblock %}
+{% block description %}{{ view.demo.problem }}{% endblock %}
+{% block main %}
+<main id="main">
+  <section class="brief" data-slide aria-labelledby="title">
+    <div>
+      <p class="who">{{ view.demo.customer }}</p>
+      <h1 id="title" tabindex="-1">{{ view.demo.title }}</h1>
+      <p class="lead">{{ view.demo.problem }}</p>
+    </div>
+    <div>
+      <h2>What has to be true</h2>
+      <ul>
+        {% for text in view.demo.must_have %}
+        <li>{{ text }}</li>
+        {% endfor %}
+      </ul>
+      {% if view.demo.stand_in %}
+      <p class="note">Recorded with a scripted stand-in for the AI model, so anyone can repeat it without an API key. The limits, approvals and logs are the product's real code.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="walk">
+    <nav aria-label="Steps in this demo">
+      <ol>
+        {% for step in view.demo.steps %}
+        <li><a href="#{{ step.id }}">{{ step.title }}</a></li>
+        {% endfor %}
+        <li><a href="#first-project">What a first project would look like</a></li>
+      </ol>
+      <button type="button" data-present hidden>Present this demo</button>
+    </nav>
+    <div>
+      {% for part in view.steps %}
+      <section class="step" id="{{ part.step.id }}" data-slide aria-labelledby="{{ part.step.id }}-title">
+        <div class="words">
+          <h2 id="{{ part.step.id }}-title" tabindex="-1">{{ part.step.title }}</h2>
+          <p>{{ part.say }}</p>
+          {% if part.step.question %}
+          <p class="question"><b>Question for you:</b> {{ part.step.question }}</p>
+          {% endif %}
+        </div>
+        <div class="proof">
+          {{ paper(part.printout) }}
+          {% for what_if in part.what_if %}
+          <details class="what-if">
+            <summary>{{ what_if.ask }}</summary>
+            <p>{{ what_if.answer }}</p>
+            {{ paper(what_if.printout) }}
+          </details>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  <section class="pilot" id="first-project" data-slide aria-labelledby="first-project-title">
+    <h2 id="first-project-title" tabindex="-1">What a first project would look like</h2>
+    <div>
+      <h3>What I'd need from you</h3>
+      <ul>
+        {% for text in view.demo.pilot.needs %}
+        <li>{{ text }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3>The first two weeks</h3>
+      <ul>
+        {% for text in view.demo.pilot.plan %}
+        <li>{{ text }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3>How we'd know it worked</h3>
+      <p>{{ view.demo.pilot.done_when }}</p>
+    </div>
+    <div>
+      <h3>What this demo leaves out</h3>
+      <ul>
+        {% if view.demo.stand_in %}
+        <li>Claude's answers vary from run to run and the stand-in's don't, so the first week is a scored test on your own data.</li>
+        {% endif %}
+        {% for text in view.demo.pilot.limits %}
+        <li>{{ text }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="again">
+    <h2>Run it yourself</h2>
+    <p>Recorded on {{ view.recorded }} from <a href="{{ view.product.repo }}">{{ view.product.name }}</a> at commit <code>{{ view.commit[:8] }}</code>. These commands repeat the main steps, and each what-if shows its own.</p>
+    <pre>{{ view.commands | join }}</pre>
+  </section>
+</main>
+<div class="controls" hidden>
+  <button type="button" data-back>Back</button>
+  <p aria-live="polite"></p>
+  <button type="button" data-next>Next</button>
+  <button type="button" data-close>Close</button>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ site.title }}{% endblock %}
+{% block description %}{{ site.intro }}{% endblock %}
+{% block main %}
+<main id="main">
+  <div class="intro">
+    <h1>{{ site.title }}</h1>
+    <p>{{ site.intro }}</p>
+  </div>
+  <ul class="demos">
+    {% for view in views %}
+    <li>
+      <div>
+        <p class="who">{{ view.demo.customer }}</p>
+        <h2><a href="{{ view.id }}.html">{{ view.demo.title }}</a></h2>
+        <p>{{ view.result }}</p>
+        <p class="with">Product: {{ view.product.name }}</p>
+      </div>
+      <div class="glance">
+        <p>{{ view.strip_title }}</p>
+        <div class="paper"><pre>{{ view.strip | join }}</pre></div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</main>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fdfefd' stroke='%2316201b' d='M2.5 1.5h11v13h-11z'/%3E%3Cpath fill='%23ffe04a' d='M4 6h8v4H4z'/%3E%3Cpath stroke='%2316201b' d='M5 8h6'/%3E%3C/svg%3E">
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a href="index.html">Product showcase</a>
+  <a href="{{ site.source }}">Source on GitHub</a>
+</header>
+{% block main %}{% endblock %}
+<footer>
+  <p>Built by {{ site.author }}. The customers and their data are made up; the products and their output are real.</p>
+  {% if checked %}
+  <p>Every demo was run again on {{ checked.day }} and printed the same thing{% if checked.run %} (<a href="{{ checked.run }}">see the run</a>){% endif %}.</p>
+  {% endif %}
+</footer>
+<script>
+{{ js }}
+</script>
+</body>
+</html>
